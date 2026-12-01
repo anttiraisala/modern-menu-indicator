@@ -123,9 +123,9 @@ indicator_instance = None
 
 DBusGMainLoop(set_as_default=True)
 
-OPATH = "/de/florian_diesch/classicmenu_indicator"
-IFACE = "de.florian_diesch.classicmenu_indicator"
-BUS_NAME = "de.florian_diesch.classicmenu_indicator"
+OPATH = "/io/github/anttiraisala/ModernMenuIndicator"
+IFACE = "io.github.anttiraisala.ModernMenuIndicator"
+BUS_NAME = "io.github.anttiraisala.ModernMenuIndicator"
 
 
 class MonitorDBus(dbus.service.Object):
@@ -222,7 +222,7 @@ class FolderMenuFolder(FolderMenuEntry):
         return Gio.ThemedIcon.new('folder')
 
 
-class ClassicMenuIndicator(object):
+class ModernMenuIndicator(object):
     def __init__(self):
         self.indicator = AppIndicator3.Indicator.new(
             settings.app_name,
@@ -745,5 +745,5 @@ def main():
             except Exception as e:
                 pass
 
-        indicator = ClassicMenuIndicator()
+        indicator = ModernMenuIndicator()
         indicator.run()

@@ -113,7 +113,7 @@ class Vars(object):
     _repo_data = os.path.join(os.path.dirname(os.path.dirname(
         os.path.realpath(__file__))), 'data')
     DATA_DIR = (_repo_data if os.path.isdir(_repo_data)
-                else '/usr/share/classicmenu-indicator')
+                else '/usr/share/modern-menu-indicator')
 
     UI_DIR = os.path.join(DATA_DIR, 'ui')
 
@@ -248,7 +248,9 @@ class Vars(object):
 
     category = AppIndicator3.IndicatorCategory.SYSTEM_SERVICES
 
-    GETTEXT_DOMAIN = app_name
+    # Translations and icons are the ones installed by the upstream
+    # distribution package, so they keep the upstream name.
+    GETTEXT_DOMAIN = 'classicmenu-indicator'
 
     LOCAL_DOCS_URL = None
     PAYPAL_URL = 'https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=DJCGEPS4746PU'  # noqa

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-# classicmenu-indicator - an indicator showing the main menu from Gnome Classic
+# modern-menu-indicator - an indicator showing the main menu from Gnome Classic
+# (modified version of ClassicMenu Indicator, renamed 2026-12-01)
 #
 # Copyright (C) 2011 Florian Diesch <devel@florian-diesch.de>
 #
@@ -19,4 +20,4 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from classicmenu_indicator.cmindicator import main  # noqa
+from modern_menu_indicator.cmindicator import main  # noqa

@@ -19,7 +19,7 @@ Changes compared with upstream ClassicMenu Indicator 0.11:
 - Menu icons are on by default.
 - "Simple Menu" mode reads folder trees of `.desktop` files (nested folders become submenus), sorted
   alphabetically by displayed name. Roots: `~/Launchers` and `~/Desktop`
-  (`folder_menu_root`, `folder_menu_roots` in `~/.config/classicmenu-indicator/config.json`).
+  (`folder_menu_root`, `folder_menu_roots` in `~/.config/modern-menu-indicator/config.json`).
 - `--generate-tree DIR` fills DIR with symlinks to all installed applications, grouped by category.
   It runs at startup and when the system menu changes (`"autogenerate": false` disables it).
   Links to uninstalled applications are removed; links moved by hand are left alone.
@@ -32,7 +32,16 @@ Requirements: `python3-gi`, `python3-dbus`, `gir1.2-gtk-3.0`, `gir1.2-gmenu-3.0`
 `gir1.2-ayatanaappindicator3-0.1` or `gir1.2-appindicator3-0.1`. GNOME also needs an AppIndicator
 shell extension.
 
-Run: `/path/to/repo/bin/classicmenu-indicator`
+Run: `/path/to/repo/bin/modern-menu-indicator`
+
+The icons and translations come from the distribution package `classicmenu-indicator`; without it
+the panel icon is missing and the texts are in English.
+
+Settings from before the rename are not moved automatically:
+
+    cp -n ~/.config/classicmenu-indicator/config.json ~/.config/modern-menu-indicator/
+
+(create the target directory first, and update the path in any autostart `.desktop` file).
 
 ## Target desktops
 
@@ -40,7 +49,7 @@ Ubuntu with Unity 7, Linux Mint and GNOME. Only Unity 7 has been tested with cod
 
 ## Origin
 
-Based on [ClassicMenu Indicator](https://www.florian-diesch.de/software/classicmenu-indicator/) by Florian Diesch (original download location). Modified version by Antti Raisala, 2026.
+Based on [ClassicMenu Indicator](https://www.florian-diesch.de/software/classicmenu-indicator/) by Florian Diesch (original download location). Modified version by Antti Raisala, 2026-12-01.
 
 ## License
 

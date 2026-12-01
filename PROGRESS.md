@@ -9,11 +9,12 @@
 | 2026-12-01 | `--generate-tree` and automatic generation at startup / menu change | Generation and cleanup tested in a temp folder; real install not tested |
 | 2026-12-01 | Column menu, middle click on the panel icon | Middle click confirmed live by the maintainer |
 | 2026-12-01 | Display name "Modern Menu Indicator" | Starts, name shown in menu not visually checked |
+| 2026-12-01 | Renamed command, package, D-Bus name and config dir to `modern-menu-indicator` | Byte-compiled only; not run |
 
 ## Planned
 
 - Check that the Ubuntu package files match the upstream 0.11 release exactly.
-- Rename command, package, D-Bus name and config dir (rule in CLAUDE.md).
+- Ship own icons and translations, so that the upstream package is not needed.
 - Test on Linux Mint and GNOME.
 - Check the upstream file headers for additional license terms and separate licenses of icons or translations.
 - Remove the menu items leading to the upstream web pages.

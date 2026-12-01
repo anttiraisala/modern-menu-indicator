@@ -3,7 +3,7 @@
 
 VERSION = "0.11"
 TITLE = "Modern Menu Indicator"
-NAME = "classicmenu-indicator"
+NAME = "modern-menu-indicator"
 AUTHOR_NAME = "Florian Diesch"
 AUTHOR_EMAIL = "devel@florian-diesch.de"
 WEB_URL = "http://www.florian-diesch.de/software/classicmenu-indicator/"

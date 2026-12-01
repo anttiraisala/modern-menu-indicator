@@ -13,10 +13,10 @@
 - Keep the copyright and license notices of Florian Diesch. Add notices for modifications beside them, with the date.
 - Add the unmodified upstream code first, then the modifications as separate commits.
 - Planned: remove menu items that lead to the original author's web pages. Keep the attribution, and any legal notices in the About dialog.
-- Do not reuse the upstream package or command name `classicmenu-indicator`, to avoid clashes with the distribution package.
-- Command name and Python package still use the upstream name `classicmenu-indicator` /
-  `classicmenu_indicator` (config dir, D-Bus name too). This conflicts with the rule above and is
-  a known open item: rename before packaging.
+- The name is `modern-menu-indicator` everywhere (command, package `modern_menu_indicator`, config
+  dir, D-Bus name `io.github.anttiraisala.ModernMenuIndicator`). Exception: the icon names and the
+  translation domain refer to files of the upstream distribution package and keep its name.
+- Commits by the maintainer use only his personal email address, antti.raisala@gmail.com.
 
 # Technical notes
 
