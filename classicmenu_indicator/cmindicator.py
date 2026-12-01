@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 #
-# ClassicMenu Indicator - an indicator applet for Unity, that
+# Modern Menu Indicator (modified ClassicMenu Indicator) - an indicator applet for Unity, that
 #                         provides the main menu of Gnome2/Gnome Classic.
 #
 # Copyright (C) 2011 Florian Diesch <devel@florian-diesch.de>
+# Modifications Copyright (C) 2026 Antti Raisala
 #
 # Homepage: http://www.florian-diesch.de/software/classicmenu-indicator/
 #
@@ -22,6 +23,7 @@
 #
 
 import gettext
+import locale
 import gi
 import dbus
 import dbus.service
@@ -34,12 +36,68 @@ from optparse import OptionParser
 
 gi.require_version('Gtk', '3.0')
 gi.require_version('GMenu', '3.0')
-gi.require_version('AppIndicator3', '0.1')
-from gi.repository import (Gtk, GLib, GObject, GdkPixbuf, Gio, GMenu, # noqa
-                           AppIndicator3)   # noqa
+from gi.repository import (Gtk, Gdk, GLib, GObject, GdkPixbuf, Gio, GMenu)  # noqa
+from .compat import AppIndicator3   # noqa
 
 from . import about, preferencesdlg   # noqa
 from .settings import vars as settings, FOLDERMENU   # noqa
+
+
+FOLDER_POLL_SECONDS = 10
+
+
+try:
+    locale.setlocale(locale.LC_COLLATE, '')
+except locale.Error:
+    pass
+
+
+def _sort_key(name):
+    """Locale-aware, case-insensitive sort key (a, ä, ö sort correctly)."""
+    return locale.strxfrm(name.casefold())
+
+
+def _work_area():
+    """Usable size of the monitor under the pointer."""
+    display = Gdk.Display.get_default()
+    seat = display.get_default_seat()
+    _screen, x, y = seat.get_pointer().get_position()
+    monitor = display.get_monitor_at_point(x, y)
+    area = monitor.get_workarea()
+    return area.width, area.height
+
+
+def columnize(menu, max_w=None, max_h=None):
+    """Spread a long Gtk.Menu over as many columns as needed to fit the
+    screen height. If it still does not fit the width, GTK scrolls it.
+    Applied recursively to all submenus."""
+    if max_w is None:
+        max_w, max_h = _work_area()
+    children = menu.get_children()
+    for child in children:
+        sub = child.get_submenu() if hasattr(child, 'get_submenu') else None
+        if sub is not None:
+            columnize(sub, max_w, max_h)
+    n = len(children)
+    if n < 2:
+        return
+    for child in children:
+        child.show()
+    item_h = max(c.get_preferred_height()[1] for c in children)
+    col_w = max(c.get_preferred_width()[1] for c in children)
+    avail_h = max_h - 60              # panel/borders margin
+    rows = max(5, avail_h // max(item_h, 1))
+    if n <= rows:
+        return
+    cols = -(-n // rows)              # ceil
+    cols = min(cols, max(1, max_w // max(col_w, 1)))
+    rows = -(-n // cols)              # balance the columns
+    for child in children:
+        menu.remove(child)
+    for i, child in enumerate(children):
+        col, row = divmod(i, rows)
+        menu.attach(child, col, col + 1, row, row + 1)
+    menu.show_all()
 
 
 def _add_menu_item(title, icon, callback, menu):
@@ -60,6 +118,7 @@ def _add_stock_menu_item(stockid, callback, menu):
 
 
 mainmenu = None
+indicator_instance = None
 
 
 DBusGMainLoop(set_as_default=True)
@@ -79,7 +138,11 @@ class MonitorDBus(dbus.service.Object):
     @dbus.service.method(dbus_interface=IFACE,
                          in_signature="", out_signature="")
     def OpenMenu(self):
-        mainmenu.popup(None, None, None, None, 0, Gtk.get_current_event_time())
+        if indicator_instance is not None:
+            indicator_instance.popup_column_menu()
+        else:
+            mainmenu.popup(None, None, None, None, 0,
+                           Gtk.get_current_event_time())
 
 ######################################################################
 
@@ -132,12 +195,31 @@ class FolderMenuItem(FolderMenuEntry):
     pass
 
 
+class DesktopFileItem(FolderMenuItem):
+    """A launcher read from a .desktop file in the folder tree."""
+
+    def _create_appinfo(self):
+        info = Gio.DesktopAppInfo.new_from_filename(self.cmd)
+        if info is None:
+            raise TypeError('Cannot read %s' % self.cmd)
+        return info
+
+    def get_name(self):
+        return self.appinfo.get_name()
+
+    def get_comment(self):
+        return self.appinfo.get_description()
+
+    def get_icon(self):
+        return self.appinfo.get_icon()
+
+
 class FolderMenuFolder(FolderMenuEntry):
     def _get_cmd(self):
         return '/bin/sh'
 
     def get_icon(self):
-        return Gio.ThemedIcon.new('applications-other')
+        return Gio.ThemedIcon.new('folder')
 
 
 class ClassicMenuIndicator(object):
@@ -149,7 +231,6 @@ class ClassicMenuIndicator(object):
 
         gettext.bindtextdomain(settings.GETTEXT_DOMAIN)
         gettext.textdomain(settings.GETTEXT_DOMAIN)
-        gettext.bind_textdomain_codeset(settings.GETTEXT_DOMAIN, 'UTF-8')
 
         self.theme = Gtk.IconTheme.get_default()
 
@@ -167,7 +248,41 @@ class ClassicMenuIndicator(object):
 
         self.indicator.set_menu(self.menu)
 
+        global indicator_instance
+        indicator_instance = self
+        self._set_middle_click()
+
+    def _set_middle_click(self):
+        """Middle click on the panel icon opens the column menu."""
+        item = getattr(self, '_columns_item', None)
+        if item is not None:
+            self.indicator.set_secondary_activate_target(item)
+
+    def popup_column_menu(self):
+        """Show the menu at the pointer, long lists split into columns."""
+        menu = self.create_menu(with_columns_item=False)
+        columnize(menu)
+        menu.show_all()
+        self._popup = menu              # keep a reference
+        menu.popup(None, None, None, None, 0, Gtk.get_current_event_time())
+
+    def on_menuitem_columns_activate(self, menuitem):
+        # small delay so the click that activated us does not close it
+        GLib.timeout_add(250, lambda: self.popup_column_menu() or False)
+
+    def autogenerate(self):
+        if not settings.AUTOGENERATE:
+            return
+        try:
+            from .generate import generate_tree
+            generate_tree(settings.AUTOGENERATE_ROOT)
+        except Exception as e:
+            print('Autogenerate failed: %s' % e)
+
     def run(self):
+        self.autogenerate()
+        self._folders_sig = self._folders_signature()
+        GLib.timeout_add_seconds(FOLDER_POLL_SECONDS, self._poll_folders)
         MonitorDBus()
         try:
             Gtk.main()
@@ -175,43 +290,78 @@ class ClassicMenuIndicator(object):
             pass
 
     def add_folder_menu(self, menu):
-        root = settings.FOLDER_MENU_ROOT
-        files = sorted((r, f) for r, ds, fs in os.walk(root) for f in fs + ds)
-        submenus = {}
+        for root in settings.FOLDER_MENU_ROOTS:
+            if not os.path.isdir(root):
+                print('Folder menu root not found: %s' % root)
+                continue
+            entry = FolderMenuFolder(root)
+            sub, menu_item = self.create_sub_menu_for_entry(entry)
+            self._fill_folder_menu(sub, root, set())
+            menu.append(menu_item)
 
-        for adir, afile in files:
-            cmd = os.path.join(adir, afile)
-            if adir not in submenus:
-                try:
-                    entry = FolderMenuFolder(adir)
-                except TypeError as e:
-                    print(e)
-                new_menu, menu_item = self.create_sub_menu_for_entry(entry)
-                submenus[adir] = new_menu
-                if adir == root:
-                    menu.append(menu_item)
-                else:
-                    parent = os.path.dirname(adir)
+    def _folders_signature(self):
+        """Cheap fingerprint of all folder trees (names + mtimes)."""
+        sig = []
+        for root in settings.FOLDER_MENU_ROOTS:
+            for dirpath, dirs, files in os.walk(root):
+                dirs.sort()
+                sig.append(dirpath)
+                for name in sorted(files) + dirs:
+                    try:
+                        sig.append((name, os.stat(
+                            os.path.join(dirpath, name)).st_mtime_ns))
+                    except OSError:
+                        sig.append((name, None))
+        return hash(tuple(sig))
 
-                    # insert after last menu in parent:
-                    children = submenus[parent].get_children()
-                    i = 0
-                    for i, child in enumerate(children):
-                        if child.get_submenu() is None:
-                            break
-                    submenus[parent].insert(menu_item, i)
-            if not (
-                afile.endswith('~') or
-                afile.endswith('#') or
-                afile.startswith('.') or
-                not os.access(cmd, os.X_OK)
-            ):
+    def _poll_folders(self):
+        sig = self._folders_signature()
+        if sig != self._folders_sig:
+            self._folders_sig = sig
+            self.request_update(delayed=False)
+        return True    # keep polling
 
-                try:
-                    entry = FolderMenuItem(adir, afile)
-                except TypeError:  # can't create Gio.DesktopAppInfo
-                    continue
-                submenus[adir].append(self.create_menu_item(entry))
+    def _fill_folder_menu(self, menu, path, seen):
+        """Recursively add the contents of a folder to a Gtk.Menu.
+
+        Sub folders become submenus (listed first), *.desktop files are
+        read as launchers and other executable files are run directly.
+        """
+        real = os.path.realpath(path)
+        if real in seen:           # symlink loop
+            return
+        seen = seen | {real}
+        try:
+            names = sorted(os.listdir(path), key=str.lower)
+        except OSError as e:
+            print(e)
+            return
+        names = [n for n in names if not (
+            n.startswith('.') or n.endswith('~') or n.endswith('#'))]
+        dirs = [n for n in names if os.path.isdir(os.path.join(path, n))]
+        files = [n for n in names if n not in dirs]
+
+        for name in sorted(dirs, key=_sort_key):
+            full = os.path.join(path, name)
+            sub, item = self.create_sub_menu_for_entry(FolderMenuFolder(full))
+            self._fill_folder_menu(sub, full, seen)
+            if sub.get_children():
+                menu.append(item)
+
+        entries = []
+        for name in files:
+            full = os.path.join(path, name)
+            try:
+                if name.endswith('.desktop'):
+                    entries.append(DesktopFileItem(path, name))
+                elif os.access(full, os.X_OK):
+                    entries.append(FolderMenuItem(path, name))
+            except TypeError:
+                continue
+        # alphabetical by the name shown in the menu
+        entries.sort(key=lambda e: _sort_key(e.get_name()))
+        for entry in entries:
+            menu.append(self.create_menu_item(entry))
 
     def create_sub_menu_for_entry(self, entry):
         new_menu = Gtk.Menu()
@@ -340,8 +490,14 @@ class ClassicMenuIndicator(object):
         root = tree.get_root_directory()
         self.process_directory(menu, root)
 
-    def create_menu(self):
+    def create_menu(self, with_columns_item=True):
         menu = Gtk.Menu()
+
+        if with_columns_item:
+            _add_menu_item(_('Open in columns (middle click)'), 'view-list-symbolic',
+                           self.on_menuitem_columns_activate, menu)
+            self._columns_item = menu.get_children()[-1]
+            menu.append(Gtk.SeparatorMenuItem())
 
         for t in self.trees:
             if t == FOLDERMENU:
@@ -460,6 +616,7 @@ class ClassicMenuIndicator(object):
         mainmenu = new_menu
 
         self.indicator.set_menu(new_menu)
+        self._set_middle_click()
         return False    # Don't run again
 
     def request_update(self, recreate_trees=False, delayed=True):
@@ -491,6 +648,7 @@ class ClassicMenuIndicator(object):
         dlg.run()
 
     def on_menu_file_changed(self, *args):
+        self.autogenerate()
         self.reload()
 
     def on_menuitem_activate(self, menuitem, entry):
@@ -546,12 +704,24 @@ def parse_args():
                       dest='ignore', default=False,
                       help=help)
 
+    parser.add_option('-g', '--generate-tree', dest='generate_dir',
+                      metavar='DIR', default=None,
+                      help=_('Fill DIR with symlinks to all installed '
+                             'launchers, grouped into category folders, '
+                             'and exit. Existing entries are kept.'))
+
     options, args = parser.parse_args()
     return options, args
 
 
 def main():
     options, args = parse_args()
+    if options.generate_dir:
+        from .generate import generate_tree
+        n = generate_tree(options.generate_dir)
+        print(_('Added %d launchers to %s') % (
+            n, os.path.expanduser(options.generate_dir)))
+        return
     if options.show_menu:
         try:
             api = dbus.Interface(

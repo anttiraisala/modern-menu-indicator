@@ -1,10 +1,15 @@
 # -*- coding: utf-8 -*-
+# Original code Copyright (C) 2011 Florian Diesch <devel@florian-diesch.de>
+# Modifications Copyright (C) 2026 Antti Raisala
+#
+# License: GPL-3.0-or-later (see LICENSE)
 
 import glob
 import json
 import os
 import os.path
-from gi.repository import Gtk, AppIndicator3
+from gi.repository import Gtk
+from .compat import AppIndicator3
 from gettext import gettext as _
 from . import _meta
 
@@ -105,7 +110,10 @@ class Vars(object):
 
     WEB_PAGE_ICON = 'go-jump'
 
-    DATA_DIR = '/usr/share/classicmenu-indicator'
+    _repo_data = os.path.join(os.path.dirname(os.path.dirname(
+        os.path.realpath(__file__))), 'data')
+    DATA_DIR = (_repo_data if os.path.isdir(_repo_data)
+                else '/usr/share/classicmenu-indicator')
 
     UI_DIR = os.path.join(DATA_DIR, 'ui')
 
@@ -130,7 +138,7 @@ class Vars(object):
 
     @property
     def USE_MENU_ICONS(self):
-        return self.data.get('menu_icons', False)
+        return self.data.get('menu_icons', True)
 
     @USE_MENU_ICONS.setter
     def USE_MENU_ICONS(self, value):
@@ -194,7 +202,7 @@ class Vars(object):
 
     @property
     def FOLDER_MENU_NEEDS_TERMINAL(self):
-        return self.data.get('folder_menu_needs_terminal', True)
+        return self.data.get('folder_menu_needs_terminal', False)
 
     @FOLDER_MENU_NEEDS_TERMINAL.setter
     def FOLDER_MENU_NEEDS_TERMINAL(self, value):
@@ -202,8 +210,37 @@ class Vars(object):
 
     @property
     def FOLDER_MENU_ROOT(self):
-        return self.data.get('folder_menu_root', os.path.expanduser(
-            os.path.join('~', 'bin')))
+        default = os.path.expanduser(os.path.join('~', 'Desktop'))
+        return self.data.get('folder_menu_root', default)
+
+    @property
+    def AUTOGENERATE(self):
+        """Keep FOLDER_MENU_ROOT filled with links to all installed apps."""
+        return self.data.get('autogenerate', True)
+
+    @property
+    def AUTOGENERATE_ROOT(self):
+        return os.path.expanduser(self.data.get(
+            'folder_menu_root', os.path.expanduser('~/Launchers')))
+
+    @property
+    def FOLDER_MENU_ROOTS(self):
+        """All folder trees shown in the menu, in order.
+
+        Default: the single configured root (default ~/Launchers) followed by
+        ~/Desktop. Set 'folder_menu_roots' in config.json to override.
+        """
+        roots = self.data.get('folder_menu_roots')
+        if roots is None:
+            roots = [self.data.get('folder_menu_root',
+                                   os.path.expanduser('~/Launchers')),
+                     os.path.expanduser('~/Desktop')]
+        result = []
+        for r in roots:
+            r = os.path.expanduser(r)
+            if r not in result:
+                result.append(r)
+        return result
 
     @FOLDER_MENU_ROOT.setter
     def FOLDER_MENU_ROOT(self, value):

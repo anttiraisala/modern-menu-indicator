@@ -20,7 +20,7 @@ def show_about_dialog():
     dlg.set_translator_credits(_("translator-credits"))
     dlg.set_license(textwrap.dedent(
         """
-        ClassicMenu Indicator - an indicator showing an app menu like in
+        Modern Menu Indicator - an indicator showing an app menu like in
                                 Gnome Classic
         Copyright (c) 2011-2016 Florian Diesch <devel@florian-diesch.de>
 

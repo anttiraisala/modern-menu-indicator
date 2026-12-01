@@ -96,9 +96,9 @@
                         <property name="can_focus">False</property>
                         <property name="hexpand">True</property>
                         <property name="xpad">6</property>
-                        <property name="label" translatable="yes">ClassicMenu Indicator doesn't come with its own menu definition but uses standard menu definitions already present on most systems. You can modify this menu definitions using menu editors like Alacarte, MenuLibre or similar ones.
+                        <property name="label" translatable="yes">Modern Menu Indicator doesn't come with its own menu definition but uses standard menu definitions already present on most systems. You can modify this menu definitions using menu editors like Alacarte, MenuLibre or similar ones.
 
-You must select at least one menu definition for ClassicMenu Indicator to display a menu. If you select more then one menu definition all definitions are used in the order they appear on the right.
+You must select at least one menu definition for Modern Menu Indicator to display a menu. If you select more then one menu definition all definitions are used in the order they appear on the right.
 </property>
                         <property name="wrap">True</property>
                         <property name="xalign">0</property>
@@ -451,7 +451,7 @@ You must select at least one menu definition for ClassicMenu Indicator to displa
                   <object class="GtkLabel" id="l_settings_icons">
                     <property name="visible">True</property>
                     <property name="can_focus">False</property>
-                    <property name="tooltip_text" translatable="yes">Show icons on menu folders and entries. If enabled ClassicMenuIndicator will use more memory and start up slower.</property>
+                    <property name="tooltip_text" translatable="yes">Show icons on menu folders and entries. If enabled Modern Menu Indicator will use more memory and start up slower.</property>
                     <property name="xpad">6</property>
                     <property name="label" translatable="yes">Show menu icons:</property>
                     <property name="xalign">1</property>
@@ -606,7 +606,7 @@ You must select at least one menu definition for ClassicMenu Indicator to displa
                     <property name="visible">True</property>
                     <property name="can_focus">False</property>
                     <property name="tooltip_text" translatable="yes">Some menu definitions don't include extra menus like the ones for Wine. 
-ClassicMenu Indicator can add them. If your menu definitions include them, too, you will see them twice.</property>
+Modern Menu Indicator can add them. If your menu definitions include them, too, you will see them twice.</property>
                     <property name="margin_right">6</property>
                     <property name="xpad">6</property>
                     <property name="label" translatable="yes">Add extra/Wine menus:</property>
@@ -654,7 +654,7 @@ ClassicMenu Indicator can add them. If your menu definitions include them, too, 
                         <property name="visible">True</property>
                         <property name="can_focus">True</property>
                         <property name="tooltip_text" translatable="yes">Some menu definitions don't include extra menus like the ones for Wine. 
-ClassicMenu Indicator can add them. If your menu definitions include them, too, you will see them twice.</property>
+Modern Menu Indicator can add them. If your menu definitions include them, too, you will see them twice.</property>
                         <property name="halign">start</property>
                       </object>
                       <packing>
@@ -713,7 +713,7 @@ ClassicMenu Indicator can add them. If your menu definitions include them, too, 
                   <object class="GtkSwitch" id="sw_settings_icons">
                     <property name="visible">True</property>
                     <property name="can_focus">True</property>
-                    <property name="tooltip_text" translatable="yes">Show icons on menu folders and entries. If enabled ClassicMenuIndicator will use more memory and start up slower.</property>
+                    <property name="tooltip_text" translatable="yes">Show icons on menu folders and entries. If enabled Modern Menu Indicator will use more memory and start up slower.</property>
                     <property name="halign">start</property>
                     <property name="valign">center</property>
                   </object>
